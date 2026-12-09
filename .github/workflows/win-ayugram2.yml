@@ -1,0 +1,52 @@
+name: Build AyuGram2 (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ayugram2]
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: tdesktop
+
+      - name: Cache libraries
+        uses: actions/cache@v4
+        with:
+          path: Libraries
+          key: libs-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py') }}
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+          toolset: 14.44
+
+      - name: Prepare libraries
+        shell: cmd
+        run: |
+          mkdir ThirdParty 2>nul
+          call tdesktop\Telegram\build\prepare\win.bat
+
+      - name: Configure
+        shell: cmd
+        working-directory: tdesktop/Telegram
+        run: >
+          call configure.bat x64
+          -D TDESKTOP_API_ID=2040
+          -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON
+
+      - name: Build
+        shell: cmd
+        working-directory: tdesktop/out
+        run: cmake --build . --config Release --target Telegram
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AyuGram2-win-x64
+          path: tdesktop/out/Release/AyuGram2.exe
