@@ -15,6 +15,14 @@ jobs:
           submodules: recursive
           path: tdesktop
 
+      - name: Enlarge pagefile (compiler ran out of heap)
+        continue-on-error: true
+        uses: al-cheb/configure-pagefile-action@v1.4
+        with:
+          minimum-size: 16GB
+          maximum-size: 32GB
+          disk-root: "D:"
+
       - name: Restore libraries cache
         uses: actions/cache/restore@v4
         with:
@@ -70,7 +78,7 @@ jobs:
       - name: Build
         shell: cmd
         working-directory: tdesktop/out
-        run: cmake --build . --config Release --target Telegram
+        run: cmake --build . --config Release --target Telegram -- /m:1 /p:CL_MPCount=2
 
       - uses: actions/upload-artifact@v4
         with:
