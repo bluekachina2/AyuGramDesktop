@@ -80,7 +80,15 @@ jobs:
         working-directory: tdesktop/out
         run: cmake --build . --config Release --target Telegram -- /m:1 /p:CL_MPCount=2
 
+      - name: Assemble portable folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force AyuGram2-portable/AyuGram2/TelegramForcePortable | Out-Null
+          Copy-Item tdesktop/out/Release/AyuGram2.exe AyuGram2-portable/AyuGram2/
+          # Empty folders are dropped from archives, so keep a placeholder inside it.
+          Set-Content AyuGram2-portable/AyuGram2/TelegramForcePortable/README.txt "Keeps AyuGram2 data (tdata) next to AyuGram2.exe. Do not delete this folder."
+
       - uses: actions/upload-artifact@v4
         with:
-          name: AyuGram2-win-x64
-          path: tdesktop/out/Release/AyuGram2.exe
+          name: AyuGram2-portable-win-x64
+          path: AyuGram2-portable
