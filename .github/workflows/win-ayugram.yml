@@ -6,14 +6,26 @@ on:
     branches: [ayugram2]
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      variants: ${{ steps.read.outputs.variants }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - id: read
+        run: echo "variants=$(jq -c . .github/build-variants.json)" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: plan
     name: AyuGram${{ matrix.variant }}
     runs-on: windows-2025
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        variant: ["2", "3"]
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
     env:
       VARIANT: ${{ matrix.variant }}
     steps:
@@ -22,10 +34,10 @@ jobs:
           submodules: recursive
           path: tdesktop
 
-      - name: Apply AyuGram3 variant
-        if: env.VARIANT == '3'
+      - name: Apply variant ${{ matrix.variant }}
+        if: env.VARIANT != '2'
         shell: bash
-        run: python3 tdesktop/.github/scripts/apply_variant3.py
+        run: python3 tdesktop/.github/scripts/apply_variant.py "$VARIANT"
 
       - name: Enlarge pagefile (compiler ran out of heap)
         continue-on-error: true
