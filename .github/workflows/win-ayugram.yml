@@ -1,4 +1,4 @@
-name: Build AyuGram2 (Windows x64)
+name: Build AyuGram (Windows x64)
 
 on:
   workflow_dispatch:
@@ -7,13 +7,25 @@ on:
 
 jobs:
   windows:
+    name: AyuGram${{ matrix.variant }}
     runs-on: windows-2025
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ["2", "3"]
+    env:
+      VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
           path: tdesktop
+
+      - name: Apply AyuGram3 variant
+        if: env.VARIANT == '3'
+        shell: bash
+        run: python3 tdesktop/.github/scripts/apply_variant3.py
 
       - name: Enlarge pagefile (compiler ran out of heap)
         continue-on-error: true
@@ -58,7 +70,7 @@ jobs:
           call tdesktop\Telegram\build\prepare\win.bat
 
       - name: Save libraries cache
-        if: always()
+        if: always() && matrix.variant == '2'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -83,12 +95,13 @@ jobs:
       - name: Assemble portable folder
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force AyuGram2-portable/AyuGram2/TelegramForcePortable | Out-Null
-          Copy-Item tdesktop/out/Release/AyuGram2.exe AyuGram2-portable/AyuGram2/
+          $app = "AyuGram$env:VARIANT"
+          New-Item -ItemType Directory -Force "AyuGram-portable/$app/TelegramForcePortable" | Out-Null
+          Copy-Item "tdesktop/out/Release/$app.exe" "AyuGram-portable/$app/"
           # Empty folders are dropped from archives, so keep a placeholder inside it.
-          Set-Content AyuGram2-portable/AyuGram2/TelegramForcePortable/README.txt "Keeps AyuGram2 data (tdata) next to AyuGram2.exe. Do not delete this folder."
+          Set-Content "AyuGram-portable/$app/TelegramForcePortable/README.txt" "Keeps $app data (tdata) next to $app.exe. Do not delete this folder."
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AyuGram2-portable-win-x64
-          path: AyuGram2-portable
+          name: AyuGram${{ env.VARIANT }}-portable-win-x64
+          path: AyuGram-portable
