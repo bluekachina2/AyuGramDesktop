@@ -15,11 +15,28 @@ jobs:
           submodules: recursive
           path: tdesktop
 
-      - name: Cache libraries
-        uses: actions/cache@v4
+      - name: Restore libraries cache
+        uses: actions/cache/restore@v4
         with:
-          path: Libraries
-          key: libs-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py') }}
+          path: |
+            Libraries
+            ThirdParty
+          key: libs-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py') }}-${{ github.run_id }}
+          restore-keys: |
+            libs-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py') }}-
+
+      - name: Install ATL and MFC for the 14.44 toolset
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          Write-Host "VS at $vs"
+          $p = Start-Process -FilePath "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe" -Wait -PassThru -ArgumentList @(
+            'modify','--installPath',"`"$vs`"",
+            '--add','Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL',
+            '--add','Microsoft.VisualStudio.Component.VC.14.44.17.14.MFC',
+            '--quiet','--norestart','--noUpdateInstaller')
+          Write-Host "installer exit code $($p.ExitCode)"
+          Get-ChildItem "$vs\VC\Tools\MSVC\14.44*\atlmfc\include\atlbase.h" | Select-Object -First 1 FullName
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -31,6 +48,15 @@ jobs:
         run: |
           mkdir ThirdParty 2>nul
           call tdesktop\Telegram\build\prepare\win.bat
+
+      - name: Save libraries cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            Libraries
+            ThirdParty
+          key: libs-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py') }}-${{ github.run_id }}
 
       - name: Configure
         shell: cmd
