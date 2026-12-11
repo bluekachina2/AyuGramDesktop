@@ -5472,7 +5472,7 @@ void OverlayWidget::saveOriginalTheme(
 		}
 	}
 	if (bytes.isEmpty()) {
-		uiShow()->showToast({ .text = { tr::lng_theme_editor_error(tr::now) } });
+		uiShow()->showToast(tr::lng_theme_editor_error(tr::now));
 		return;
 	}
 	const auto filter = u"Themes (*.tdesktop-theme);;"_q
@@ -5489,11 +5489,9 @@ void OverlayWidget::saveOriginalTheme(
 			auto file = QFile(result);
 			const auto ok = file.open(QIODevice::WriteOnly)
 				&& (file.write(bytes) == bytes.size());
-			uiShow()->showToast({
-				.text = { ok
-					? tr::lng_theme_editor_done(tr::now)
-					: tr::lng_theme_editor_error(tr::now) },
-			});
+			uiShow()->showToast(ok
+				? tr::lng_theme_editor_done(tr::now)
+				: tr::lng_theme_editor_error(tr::now));
 		}));
 }
 
