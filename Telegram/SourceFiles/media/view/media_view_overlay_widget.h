@@ -477,6 +477,10 @@ private:
 	void updatePowerSaveBlocker(const Player::TrackState &state);
 
 	void initThemePreview();
+	void saveOriginalTheme(
+		QByteArray bytes,
+		const QString &path,
+		const QString &slug);
 	void destroyThemePreview();
 	void updateThemePreviewGeometry();
 
@@ -902,6 +906,7 @@ private:
 	object_ptr<Ui::RoundButton> _themeApply = { nullptr };
 	object_ptr<Ui::RoundButton> _themeCancel = { nullptr };
 	object_ptr<Ui::RoundButton> _themeShare = { nullptr };
+	object_ptr<Ui::RoundButton> _themeDownload = { nullptr };
 	Data::CloudTheme _themeCloudData;
 
 	std::unique_ptr<Ui::RpWidget> _hideWorkaround;

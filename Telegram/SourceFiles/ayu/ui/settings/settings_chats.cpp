@@ -288,6 +288,34 @@ void BuildWideMessagesMultiplier(
 	builder.addSkip();
 }
 
+void BuildMessageTextSize(SectionBuilder &builder, AyuSectionBuilder &ayu) {
+	constexpr auto kMinScale = 80;
+	constexpr auto kScaleStep = 5;
+
+	const auto controller = builder.controller();
+	const auto current = AyuSettings::getInstance().messageTextScale();
+	ayu.addSlider({
+		.id = u"ayu/messageTextScale"_q,
+		.title = tr::ayu_MessageTextSize(),
+		.steps = 17, // (160 - 80) / 5 + 1
+		.current = (current - kMinScale) / kScaleStep,
+		.indexToValue = [](int index) { return index; },
+		.onChanged = nullptr,
+		.onFinalChanged = [=](int index) {
+			AyuSettings::getInstance().setMessageTextScale(
+				kMinScale + index * kScaleStep);
+			ShowRestartPrompt(controller);
+		},
+		.formatLabel = [=](int index) {
+			return QString::number(kMinScale + index * kScaleStep) + u"%"_q;
+		},
+	});
+
+	builder.addSkip();
+	builder.addDividerText(tr::ayu_MessageTextSizeDescription());
+	builder.addSkip();
+}
+
 void BuildContextMenuElements(SectionBuilder &builder, AyuSectionBuilder &ayu) {
 	auto *settings = &AyuSettings::getInstance();
 
@@ -459,6 +487,7 @@ const auto kMeta = BuildHelper({
 	BuildGroupsAndChannels(builder, ayu);
 	BuildMarks(builder, ayu, previewState);
 	BuildWideMessagesMultiplier(builder, ayu, previewState);
+	BuildMessageTextSize(builder, ayu);
 	BuildContextMenuElements(builder, ayu);
 	BuildMessageFieldElements(builder, ayu);
 	BuildMessageFieldPopups(builder, ayu);

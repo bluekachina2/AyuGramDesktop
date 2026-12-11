@@ -4727,6 +4727,7 @@ void OverlayWidget::destroyThemePreview() {
 	_themeApply.destroy();
 	_themeCancel.destroy();
 	_themeShare.destroy();
+	_themeDownload.destroy();
 }
 
 void OverlayWidget::redisplayContent() {
@@ -4948,6 +4949,10 @@ void OverlayWidget::updateThemePreviewGeometry() {
 			_themeApply->moveToRight(right, bottom - st::themePreviewMargin.bottom() + (st::themePreviewMargin.bottom() - _themeApply->height()) / 2);
 			right += _themeApply->width() + st::themePreviewButtonsSkip;
 			_themeCancel->moveToRight(right, _themeApply->y());
+			if (_themeDownload) {
+				right += _themeCancel->width() + st::themePreviewButtonsSkip;
+				_themeDownload->moveToRight(right, _themeApply->y());
+			}
 			if (_themeShare) {
 				_themeShare->moveToLeft(previewRect.x(), _themeApply->y());
 			}
@@ -5436,8 +5441,17 @@ void OverlayWidget::initThemePreview() {
 							.iconLottieSize = st::toastLottieIconSize,
 						});
 					});
+					_themeDownload.create(
+						_body,
+						tr::ayu_DownloadOriginalTheme(),
+						st::themePreviewCancelButton);
+					_themeDownload->show();
+					_themeDownload->setClickedCallback([=] {
+						saveOriginalTheme(bytes, path, slug);
+					});
 				} else {
 					_themeShare.destroy();
+					_themeDownload.destroy();
 				}
 				updateControls();
 			}
@@ -5445,6 +5459,42 @@ void OverlayWidget::initThemePreview() {
 		});
 	});
 	location.accessDisable();
+}
+
+void OverlayWidget::saveOriginalTheme(
+		QByteArray bytes,
+		const QString &path,
+		const QString &slug) {
+	if (bytes.isEmpty()) {
+		auto file = QFile(path);
+		if (file.open(QIODevice::ReadOnly)) {
+			bytes = file.readAll();
+		}
+	}
+	if (bytes.isEmpty()) {
+		uiShow()->showToast({ .text = { tr::lng_theme_editor_error(tr::now) } });
+		return;
+	}
+	const auto filter = u"Themes (*.tdesktop-theme);;"_q
+		+ FileDialog::AllFilesFilter();
+	FileDialog::GetWritePath(
+		_window.get(),
+		tr::ayu_DownloadOriginalTheme(tr::now),
+		filter,
+		slug + u".tdesktop-theme"_q,
+		crl::guard(_window, [=](const QString &result) {
+			if (result.isEmpty()) {
+				return;
+			}
+			auto file = QFile(result);
+			const auto ok = file.open(QIODevice::WriteOnly)
+				&& (file.write(bytes) == bytes.size());
+			uiShow()->showToast({
+				.text = { ok
+					? tr::lng_theme_editor_done(tr::now)
+					: tr::lng_theme_editor_error(tr::now) },
+			});
+		}));
 }
 
 void OverlayWidget::refreshClipControllerGeometry() {
@@ -8920,6 +8970,7 @@ void OverlayWidget::clearAfterHide() {
 	_themeApply.destroyDelayed();
 	_themeCancel.destroyDelayed();
 	_themeShare.destroyDelayed();
+	_themeDownload.destroyDelayed();
 }
 
 void OverlayWidget::receiveMouse() {

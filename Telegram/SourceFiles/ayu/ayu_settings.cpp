@@ -517,6 +517,7 @@ void AyuSettings::validate() {
 
 	validateRange(_messageBubbleRadius, 0, 16, defaults._messageBubbleRadius);
 	validateRange(_wideMultiplier, 0.5, 4.0, defaults._wideMultiplier);
+	validateRange(_messageTextScale, 80, 160, defaults._messageTextScale);
 	validateRange(_avatarCorners, 0, AyuUiSettings::kMaxAvatarCorners, defaults._avatarCorners);
 
 	const auto embeddedType = _messageShotSettings._embeddedThemeType.current();
@@ -619,6 +620,12 @@ void AyuSettings::setHideSimilarChannels(bool val) {
 void AyuSettings::setMessageBubbleRadius(int val) {
 	if (_messageBubbleRadius.current() == val) return;
 	_messageBubbleRadius = val;
+	save();
+}
+
+void AyuSettings::setMessageTextScale(int val) {
+	if (_messageTextScale.current() == val) return;
+	_messageTextScale = val;
 	save();
 }
 
@@ -1096,6 +1103,7 @@ void to_json(nlohmann::json &j, const AyuSettings &s) {
 		{"messageBubbleRadius", s._messageBubbleRadius.current()},
 		{"disableOpenLinkWarning", s._disableOpenLinkWarning.current()},
 		{"wideMultiplier", s._wideMultiplier.current()},
+		{"messageTextScale", s._messageTextScale.current()},
 		{"spoofWebviewAsAndroid", s._spoofWebviewAsAndroid.current()},
 		{"increaseWebviewHeight", s._increaseWebviewHeight.current()},
 		{"increaseWebviewWidth", s._increaseWebviewWidth.current()},
@@ -1200,6 +1208,7 @@ void from_json(const nlohmann::json &j, AyuSettings &s) {
 	s._messageBubbleRadius = j.value("messageBubbleRadius", defaults._messageBubbleRadius.current());
 	s._disableOpenLinkWarning = j.value("disableOpenLinkWarning", defaults._disableOpenLinkWarning.current());
 	s._wideMultiplier = j.value("wideMultiplier", defaults._wideMultiplier.current());
+	s._messageTextScale = j.value("messageTextScale", defaults._messageTextScale.current());
 	s._spoofWebviewAsAndroid = j.value("spoofWebviewAsAndroid", defaults._spoofWebviewAsAndroid.current());
 	s._increaseWebviewHeight = j.value("increaseWebviewHeight", defaults._increaseWebviewHeight.current());
 	s._increaseWebviewWidth = j.value("increaseWebviewWidth", defaults._increaseWebviewWidth.current());

@@ -39,6 +39,10 @@ jobs:
         shell: bash
         run: python3 tdesktop/.github/scripts/apply_variant.py "$VARIANT"
 
+      - name: Patch style codegen (message text size hook)
+        shell: bash
+        run: python3 tdesktop/.github/scripts/patch_codegen.py tdesktop
+
       - name: Enlarge pagefile (compiler ran out of heap)
         continue-on-error: true
         uses: al-cheb/configure-pagefile-action@v1.4

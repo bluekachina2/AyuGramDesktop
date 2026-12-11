@@ -8,6 +8,7 @@
 
 #include "ayu/ayu_lang.h"
 #include "ayu/ayu_settings.h"
+#include "ayu/ayu_text_size.h"
 #include "ayu/ayu_ui_settings.h"
 #include "ayu/ayu_worker.h"
 #include "ayu/data/ayu_database.h"
@@ -39,6 +40,7 @@ void initUiSettings() {
 
 	AyuUiSettings::setMonoFont(settings.monoFont());
 	AyuUiSettings::setWideMultiplier(settings.wideMultiplier());
+	AyuTextSize::Set(settings.messageTextScale());
 	AyuUiSettings::setMaterialSwitches(settings.materialSwitches());
 	AyuUiSettings::setAvatarCorners(settings.avatarCorners());
 	Ui::SetAppliedBubbleRadius(settings.messageBubbleRadius());

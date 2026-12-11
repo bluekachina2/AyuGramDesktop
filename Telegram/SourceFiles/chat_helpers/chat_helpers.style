@@ -1260,7 +1260,9 @@ historyQuoteStyle: QuoteStyle(defaultQuoteStyle) {
 	outlineShift: 2px;
 	radius: 5px;
 }
+historyTextFont: font(fsize);
 historyTextStyle: TextStyle(defaultTextStyle) {
+	font: historyTextFont;
 	blockquote: QuoteStyle(historyQuoteStyle) {
 		padding: margins(10px, 2px, 20px, 2px);
 		icon: icon{{ "chat/mini_quote", windowFg }};
