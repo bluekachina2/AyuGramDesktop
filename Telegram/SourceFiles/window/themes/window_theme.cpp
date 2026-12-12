@@ -1368,6 +1368,29 @@ void KeepApplied() {
 	Background()->keepApplied(saved.object, true);
 }
 
+void ApplyAyuAmoledDefault() {
+	constexpr auto kKey = std::string_view("ayu-amoled-default-applied");
+	constexpr auto kPath = ":/gui/ayu/amoled.tdesktop-theme"_cs;
+	auto &settings = Core::App().settings();
+	if (settings.readPref<bool>(kKey)) {
+		return;
+	}
+	settings.writePref<bool>(kKey, true);
+	Core::App().saveSettingsDelayed();
+
+	// Do not override a theme the person has already picked themselves.
+	const auto &path = Background()->themeObject().pathAbsolute;
+	if (!path.isEmpty() && path != NightThemePath()) {
+		return;
+	}
+	if (AreTestingTheme()) {
+		return;
+	}
+	if (Apply(kPath.utf16())) {
+		KeepApplied();
+	}
+}
+
 void KeepFromEditor(
 		const QByteArray &originalContent,
 		const ParsedTheme &originalParsed,

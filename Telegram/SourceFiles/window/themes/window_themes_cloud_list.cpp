@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/themes/window_themes_cloud_list.h"
 
 #include "base/call_delayed.h"
+#include "core/file_utilities.h"
 #include "ui/emoji_config.h"
 #include "window/themes/window_themes_embedded.h"
 #include "window/themes/window_theme_editor_box.h"
@@ -39,6 +40,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
+#include <QtCore/QFile>
 
 // AyuGram includes
 #include "ayu/features/message_shot/message_shot.h"
@@ -825,6 +827,7 @@ void CloudList::showMenu(Element &element) {
 		element.button.get(),
 		st::popupMenuWithIcons);
 	const auto cloud = element.theme;
+	const auto elementId = element.id();
 	if (const auto slug = element.theme.slug; !slug.isEmpty()) {
 		_contextMenu->addAction(tr::lng_theme_share(tr::now), [=] {
 			QGuiApplication::clipboard()->setText(
@@ -845,6 +848,63 @@ void CloudList::showMenu(Element &element) {
 	}
 	const auto id = cloud.id;
 	if (!IsChatTheme(cloud)) {
+		_contextMenu->addAction(tr::ayu_ExportTheme(tr::now), [=] {
+			auto bytes = QByteArray();
+			const auto i = ranges::find(_elements, elementId, &Element::id);
+			if (i != end(_elements) && i->media && i->media->loaded()) {
+				bytes = i->media->bytes();
+				if (bytes.isEmpty()) {
+					auto file = QFile(i->media->owner()->filepath());
+					if (file.open(QIODevice::ReadOnly)) {
+						bytes = file.readAll();
+					}
+				}
+			}
+			if (bytes.isEmpty()
+				&& (elementId == kFakeCloudThemeId
+					|| Background()->themeObject().cloud.id == cloud.id)) {
+				const auto &object = Background()->themeObject();
+				bytes = object.content;
+				if (bytes.isEmpty()) {
+					auto file = QFile(object.pathAbsolute);
+					if (file.open(QIODevice::ReadOnly)) {
+						bytes = file.readAll();
+					}
+				}
+			}
+			if (bytes.isEmpty()) {
+				_window->window().showToast(
+					tr::lng_theme_editor_error(tr::now));
+				return;
+			}
+			auto name = cloud.slug.isEmpty() ? cloud.title : cloud.slug;
+			for (auto &ch : name) {
+				if (u"\\/:*?\"<>|"_q.contains(ch)) {
+					ch = '_';
+				}
+			}
+			if (name.trimmed().isEmpty()) {
+				name = u"theme"_q;
+			}
+			const auto filter = u"Themes (*.tdesktop-theme);;"_q
+				+ FileDialog::AllFilesFilter();
+			FileDialog::GetWritePath(
+				_window->widget().get(),
+				tr::ayu_ExportTheme(tr::now),
+				filter,
+				name + u".tdesktop-theme"_q,
+				crl::guard(_window, [=](const QString &result) {
+					if (result.isEmpty()) {
+						return;
+					}
+					auto file = QFile(result);
+					const auto ok = file.open(QIODevice::WriteOnly)
+						&& (file.write(bytes) == bytes.size());
+					_window->window().showToast(ok
+						? tr::lng_theme_editor_done(tr::now)
+						: tr::lng_theme_editor_error(tr::now));
+				}));
+		}, &st::menuIconShare);
 		_contextMenu->addAction(tr::lng_theme_delete(tr::now), [=] {
 			const auto remove = [=](Fn<void()> &&close) {
 				close();

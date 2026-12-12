@@ -85,6 +85,9 @@ bool Apply(std::unique_ptr<Preview> preview);
 void ApplyDefaultWithPath(const QString &themePath);
 bool ApplyEditedPalette(const QByteArray &content);
 void KeepApplied();
+
+// AyuGram: applies the bundled AMOLED black theme once, on first launch.
+void ApplyAyuAmoledDefault();
 void KeepFromEditor(
 	const QByteArray &originalContent,
 	const ParsedTheme &originalParsed,
